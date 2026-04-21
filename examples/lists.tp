@@ -1,0 +1,76 @@
+-- Polymorphic list operations and proofs about them.
+
+def length (A : Type) (xs : List A) : Nat :=
+  match xs with
+  | nil => zero
+  | cons x tail ih_tail => succ ih_tail
+  end.
+
+def append (A : Type) (xs : List A) (ys : List A) : List A :=
+  match xs with
+  | nil => ys
+  | cons x tail ih_tail => cons A x ih_tail
+  end.
+
+def map (A : Type) (B : Type) (f : A -> B) (xs : List A) : List B :=
+  match xs with
+  | nil => nil B
+  | cons x tail ih_tail => cons B (f x) ih_tail
+  end.
+
+def reverse (A : Type) (xs : List A) : List A :=
+  match xs with
+  | nil => nil A
+  | cons x tail ih_tail => append A ih_tail (cons A x (nil A))
+  end.
+
+-- Sanity checks.
+eval length Nat (cons Nat 1 (cons Nat 2 (cons Nat 3 (nil Nat)))).
+eval append Nat (cons Nat 1 (cons Nat 2 (nil Nat))) (cons Nat 3 (nil Nat)).
+eval reverse Nat (cons Nat 1 (cons Nat 2 (cons Nat 3 (nil Nat)))).
+
+-- The action of cons on equality.
+def ap_cons (A : Type) (x : A) (xs : List A) (ys : List A)
+            (h : Eq (List A) xs ys)
+  : Eq (List A) (cons A x xs) (cons A x ys) :=
+  eq_transport (List A) (fun (zs : List A) => Eq (List A) (cons A x xs) (cons A x zs))
+    xs ys h (eq_refl (List A) (cons A x xs)).
+
+-- append of nil on the right.
+theorem append_nil_right (A : Type) (xs : List A)
+  : Eq (List A) (append A xs (nil A)) xs :=
+  match xs with
+  | nil => eq_refl (List A) (nil A)
+  | cons x tail ih_tail =>
+      ap_cons A x (append A tail (nil A)) tail ih_tail
+  end.
+
+-- append associativity.
+theorem append_assoc (A : Type) (xs : List A) (ys : List A) (zs : List A)
+  : Eq (List A) (append A (append A xs ys) zs) (append A xs (append A ys zs)) :=
+  match xs with
+  | nil => eq_refl (List A) (append A ys zs)
+  | cons x tail ih_tail =>
+      ap_cons A x (append A (append A tail ys) zs) (append A tail (append A ys zs))
+        ih_tail
+  end.
+
+-- length of an appended list is the sum of lengths.
+def plus_nat (n : Nat) (m : Nat) : Nat :=
+  match n with
+  | zero => m
+  | succ k ih_k => succ ih_k
+  end.
+
+theorem length_append (A : Type) (xs : List A) (ys : List A)
+  : Eq Nat (length A (append A xs ys)) (plus_nat (length A xs) (length A ys)) :=
+  match xs with
+  | nil => eq_refl Nat (length A ys)
+  | cons x tail ih_tail =>
+      eq_transport Nat
+        (fun (n : Nat) => Eq Nat (succ (length A (append A tail ys))) (succ n))
+        (length A (append A tail ys))
+        (plus_nat (length A tail) (length A ys))
+        ih_tail
+        (eq_refl Nat (succ (length A (append A tail ys))))
+  end.

@@ -1,0 +1,55 @@
+-- Natural number arithmetic and proofs about it.
+--
+-- Recursive definitions compile via match, which translates to an
+-- eliminator.  IH names (ih_k below) refer to the recursive call's result
+-- on the structural subterm.
+
+def plus (n : Nat) (m : Nat) : Nat :=
+  match n with
+  | zero => m
+  | succ k ih_k => succ ih_k
+  end.
+
+def mult (n : Nat) (m : Nat) : Nat :=
+  match n with
+  | zero => zero
+  | succ k ih_k => plus m ih_k
+  end.
+
+-- Compute a few values to sanity-check (note: computation works because
+-- plus reduces iota-style on canonical scrutinees).
+eval plus 2 3.
+eval mult 3 4.
+eval plus (plus 1 2) 3.
+
+-- 0 + n = n by definition (iota reduces plus zero n to n).
+theorem plus_zero_left (n : Nat) : Eq Nat (plus zero n) n :=
+  eq_refl Nat n.
+
+-- The action of succ on equality: a simple instance of transport.
+def ap_succ (a : Nat) (b : Nat) (h : Eq Nat a b) : Eq Nat (succ a) (succ b) :=
+  eq_transport Nat (fun (x : Nat) => Eq Nat (succ a) (succ x)) a b h
+    (eq_refl Nat (succ a)).
+
+-- n + 0 = n, proved by induction on n.
+theorem plus_zero_right (n : Nat) : Eq Nat (plus n zero) n :=
+  match n with
+  | zero => eq_refl Nat zero
+  | succ k ih_k => ap_succ (plus k zero) k ih_k
+  end.
+
+-- plus n (succ m) = succ (plus n m), by induction on n.
+theorem plus_succ_right (n : Nat) (m : Nat)
+  : Eq Nat (plus n (succ m)) (succ (plus n m)) :=
+  match n with
+  | zero => eq_refl Nat (succ m)
+  | succ k ih_k => ap_succ (plus k (succ m)) (succ (plus k m)) ih_k
+  end.
+
+-- Associativity of plus (left-associated on the inductive).
+theorem plus_assoc (a : Nat) (b : Nat) (c : Nat)
+  : Eq Nat (plus (plus a b) c) (plus a (plus b c)) :=
+  match a with
+  | zero => eq_refl Nat (plus b c)
+  | succ k ih_k => ap_succ (plus (plus k b) c) (plus k (plus b c)) ih_k
+  end.

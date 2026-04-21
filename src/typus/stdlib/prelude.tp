@@ -1,0 +1,74 @@
+-- Typus prelude: the standard inductive types.
+-- Loaded automatically by `python -m typus`.
+
+-- The empty type (False).
+inductive False : Type := .
+
+-- The unit type (True).
+inductive True : Type := tt.
+
+-- Booleans.
+inductive Bool : Type :=
+  | false
+  | true.
+
+-- Natural numbers.
+inductive Nat : Type :=
+  | zero
+  | succ (n : Nat).
+
+-- Propositional equality, Leibniz-style:
+--   Eq A a b := forall P : A -> Type, P a -> P b.
+-- This encoding avoids the need for indexed inductive families.
+def Eq (A : Type) (a : A) (b : A) : Type :=
+  forall (P : A -> Type), P a -> P b.
+
+def eq_refl (A : Type) (a : A) : Eq A a a :=
+  fun (P : A -> Type) (p : P a) => p.
+
+def eq_sym (A : Type) (a : A) (b : A) (h : Eq A a b) : Eq A b a :=
+  h (fun (x : A) => Eq A x a) (eq_refl A a).
+
+def eq_trans (A : Type) (a : A) (b : A) (c : A)
+             (h1 : Eq A a b) (h2 : Eq A b c) : Eq A a c :=
+  fun (P : A -> Type) (p : P a) => h2 P (h1 P p).
+
+-- Transport along equality (the foundation of rewriting).
+def eq_transport (A : Type) (P : A -> Type) (a : A) (b : A)
+                 (h : Eq A a b) (x : P a) : P b :=
+  h P x.
+
+-- Disjunction.
+inductive Or (A : Type) (B : Type) : Type :=
+  | or_inl (x : A)
+  | or_inr (y : B).
+
+-- Conjunction.
+inductive And (A : Type) (B : Type) : Type :=
+  | and_intro (x : A) (y : B).
+
+-- Dependent pair (Sigma).
+inductive Sigma (A : Type) (B : A -> Type) : Type :=
+  | sigma_mk (x : A) (y : B x).
+
+-- Non-dependent pair.
+inductive Prod (A : Type) (B : Type) : Type :=
+  | pair (x : A) (y : B).
+
+-- Option.
+inductive Option (A : Type) : Type :=
+  | none
+  | some (x : A).
+
+-- Lists.
+inductive List (A : Type) : Type :=
+  | nil
+  | cons (x : A) (xs : List A).
+
+-- Basic helpers
+def not (P : Type) : Type := P -> False.
+
+def id (A : Type) (x : A) : A := x.
+
+def compose (A : Type) (B : Type) (C : Type) (g : B -> C) (f : A -> B) (x : A) : C :=
+  g (f x).

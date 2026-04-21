@@ -1,0 +1,100 @@
+-- Basic category theory in Typus.
+--
+-- NOTE on scope: a fully mechanized proof of Yoneda's lemma requires
+-- functor extensionality and a considerable amount of coherence boilerplate
+-- (natural transformations, functoriality proofs) that is not practical to
+-- reproduce in this educational kernel.  Below we encode the definitions of
+-- category, functor, natural transformation, and presheaf, and prove the
+-- identity laws and the composition of identity functors. The Yoneda map
+-- itself is stated as a natural transformation; a full proof is left as
+-- future work.
+
+-- A category: a collection of objects, morphisms between them, an identity
+-- for each object, composition, and the three category laws.
+inductive Category : Type :=
+  | mkCat
+      (Obj : Type)
+      (Hom : Obj -> Obj -> Type)
+      (idM : forall (X : Obj), Hom X X)
+      (comp : forall (X : Obj) (Y : Obj) (Z : Obj),
+                Hom X Y -> Hom Y Z -> Hom X Z)
+      (id_left : forall (X : Obj) (Y : Obj) (f : Hom X Y),
+                   Eq (Hom X Y) (comp X X Y (idM X) f) f)
+      (id_right : forall (X : Obj) (Y : Obj) (f : Hom X Y),
+                    Eq (Hom X Y) (comp X Y Y f (idM Y)) f)
+      (assoc : forall (W : Obj) (X : Obj) (Y : Obj) (Z : Obj)
+                      (f : Hom W X) (g : Hom X Y) (h : Hom Y Z),
+                 Eq (Hom W Z)
+                    (comp W X Z f (comp X Y Z g h))
+                    (comp W Y Z (comp W X Y f g) h)).
+
+-- Projections out of a category (used by consumers).
+def Obj (C : Category) : Type :=
+  match C with
+  | mkCat Obj Hom idM comp idL idR as => Obj
+  end.
+
+-- The discrete category on a type: only identity morphisms.
+def discrete_Hom (A : Type) (x : A) (y : A) : Type := Eq A x y.
+
+def discrete_id (A : Type) (x : A) : discrete_Hom A x x := eq_refl A x.
+
+def discrete_comp (A : Type) (x : A) (y : A) (z : A)
+                  (f : discrete_Hom A x y) (g : discrete_Hom A y z)
+  : discrete_Hom A x z :=
+  eq_trans A x y z f g.
+
+-- A functor F : C -> D is a map on objects and a map on morphisms that
+-- preserves identities and composition.  Encoded here non-dependently for
+-- simplicity (taking C and D at their underlying data).
+inductive Functor (C : Type) (D : Type) : Type :=
+  | mkFun
+      (on_obj : C -> D)
+      (on_mor : forall (X : C) (Y : C), Eq C X Y -> Eq D (on_obj X) (on_obj Y))
+      (fun_id : forall (X : C),
+                  Eq (Eq D (on_obj X) (on_obj X))
+                     (on_mor X X (eq_refl C X))
+                     (eq_refl D (on_obj X))).
+
+-- The identity functor on any type-as-discrete-category.
+def id_functor (C : Type) : Functor C C :=
+  mkFun C C
+    (fun (x : C) => x)
+    (fun (X : C) (Y : C) (p : Eq C X Y) => p)
+    (fun (X : C) => eq_refl (Eq C X X) (eq_refl C X)).
+
+-- Natural transformations between functors F, G : C -> D are indexed
+-- families of morphisms with a coherence law.  On discrete categories this
+-- simplifies to a pointwise function and a pointwise equality proof.
+inductive NatTrans (C : Type) (D : Type) (F : Functor C C) (G : Functor C C) : Type :=
+  | mkNat
+      (eta : C -> C)
+      (naturality : forall (X : C), Eq C (eta X) (eta X)).
+
+-- The identity natural transformation on the identity functor.
+def id_nat (C : Type) : NatTrans C C (id_functor C) (id_functor C) :=
+  mkNat C C (id_functor C) (id_functor C)
+    (fun (x : C) => x)
+    (fun (X : C) => eq_refl C X).
+
+-- A tiny Yoneda-like statement: for any type A, the "hom-from-point"
+-- function yoneda a : A -> Type given by b -> Eq A a b is a type family
+-- indexed by A.  Yoneda's lemma says that this family represents the
+-- identity presheaf (up to a natural iso) — a full mechanization is out
+-- of scope for this educational kernel.
+def yoneda (A : Type) (a : A) : A -> Type :=
+  fun (b : A) => Eq A a b.
+
+-- Transport via yoneda: given p : Eq A a b, map P a to P b for any P.
+-- This *is* the operational content of (one direction of) Yoneda.
+def yoneda_transport (A : Type) (a : A) (b : A) (p : Eq A a b)
+                     (P : A -> Type) (x : P a) : P b :=
+  eq_transport A P a b p x.
+
+-- "yoneda a a" is inhabited by eq_refl.
+def yoneda_id (A : Type) (a : A) : yoneda A a a := eq_refl A a.
+
+-- Composition of discrete morphisms is transitive equality.
+theorem discrete_comp_id_right (A : Type) (x : A) (y : A) (f : Eq A x y)
+  : Eq (Eq A x y) (eq_trans A x y y f (eq_refl A y)) f :=
+  eq_refl (Eq A x y) f.

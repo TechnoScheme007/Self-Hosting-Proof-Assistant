@@ -1,0 +1,72 @@
+-- Propositional and predicate logic in Typus.
+
+-- Modus ponens.
+theorem modus_ponens (P : Type) (Q : Type) (h : P -> Q) (p : P) : Q :=
+  h p.
+
+-- Syllogism.
+theorem syllogism (P : Type) (Q : Type) (R : Type)
+                  (f : P -> Q) (g : Q -> R) : P -> R :=
+  fun (p : P) => g (f p).
+
+-- The identity on any proposition.
+theorem trivial_id (P : Type) : P -> P :=
+  fun (p : P) => p.
+
+-- Ex falso quodlibet: from False we can derive anything. Proved via
+-- match on the empty type.
+theorem explosion (P : Type) (h : False) : P :=
+  match h with end.
+
+-- Double negation introduction.
+theorem dn_intro (P : Type) (p : P) : not (not P) :=
+  fun (k : not P) => k p.
+
+-- Conjunction is commutative.
+theorem and_comm (P : Type) (Q : Type) (h : And P Q) : And Q P :=
+  match h with
+  | and_intro x y => and_intro Q P y x
+  end.
+
+-- Conjunction is associative (one direction).
+theorem and_assoc (P : Type) (Q : Type) (R : Type)
+                  (h : And (And P Q) R) : And P (And Q R) :=
+  match h with
+  | and_intro xy r =>
+      match xy with
+      | and_intro x y => and_intro P (And Q R) x (and_intro Q R y r)
+      end
+  end.
+
+-- Disjunction is commutative.
+theorem or_comm (P : Type) (Q : Type) (h : Or P Q) : Or Q P :=
+  match h with
+  | or_inl p => or_inr Q P p
+  | or_inr q => or_inl Q P q
+  end.
+
+-- Currying.
+theorem curry (P : Type) (Q : Type) (R : Type)
+              (f : And P Q -> R) (p : P) (q : Q) : R :=
+  f (and_intro P Q p q).
+
+theorem uncurry (P : Type) (Q : Type) (R : Type)
+                (f : P -> Q -> R) (h : And P Q) : R :=
+  match h with
+  | and_intro p q => f p q
+  end.
+
+-- De Morgan (one direction).
+theorem demorgan_and (P : Type) (Q : Type)
+                     (h : Or (not P) (not Q)) : not (And P Q) :=
+  fun (k : And P Q) =>
+    match h with
+    | or_inl np =>
+        match k with
+        | and_intro p q => np p
+        end
+    | or_inr nq =>
+        match k with
+        | and_intro p q => nq q
+        end
+    end.

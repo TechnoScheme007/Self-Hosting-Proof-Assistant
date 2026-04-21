@@ -1,0 +1,22 @@
+-- Basic sanity checks.
+-- Run with:   python -m typus examples/basics.tp
+
+check Type.
+check Nat.
+check zero.
+check succ.
+check succ zero.
+
+-- Numeric literals desugar to iterated succ.
+eval 3.
+eval succ (succ (succ zero)).
+
+-- Polymorphic identity.
+check id.
+check id Nat zero.
+eval id Nat (succ zero).
+
+-- Function composition.
+def double (n : Nat) : Nat := succ (succ n).
+def triple (n : Nat) : Nat := succ (succ (succ n)).
+eval compose Nat Nat Nat double triple zero.

@@ -1,0 +1,41 @@
+-- Theorems proved with the tactic engine rather than directly as terms.
+-- Run with:  python -m typus examples/tactics.tp
+
+theorem id_prop (P : Type) : P -> P.
+proof
+  intro P;
+  intro p;
+  exact p
+qed.
+
+theorem mp_by_tactic (P : Type) (Q : Type) : (P -> Q) -> P -> Q.
+proof
+  intros P Q f p;
+  apply f;
+  exact p
+qed.
+
+theorem syllogism_by_tactic (P : Type) (Q : Type) (R : Type)
+  : (P -> Q) -> (Q -> R) -> P -> R.
+proof
+  intros P Q R f g p;
+  apply g;
+  apply f;
+  exact p
+qed.
+
+theorem eq_refl_explicit (A : Type) (a : A) : Eq A a a.
+proof
+  intros A a;
+  refl
+qed.
+
+theorem and_comm_by_tactic (P : Type) (Q : Type) : And P Q -> And Q P.
+proof
+  intros P Q h;
+  destruct h;
+  intros x y;
+  apply and_intro;
+  exact y;
+  exact x
+qed.
